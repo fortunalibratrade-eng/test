@@ -547,7 +547,7 @@ function applyTheme(t) {
 }
 window.getTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
 // ⚙️ KECEPATAN TRANSISI TEMA (milidetik). Ubah angka ini saja: 1500 = 1,5 detik, 2500 = 2,5 detik, 800 = 0,8 detik.
-const THEME_SWITCH_MS = 1100;
+const THEME_SWITCH_MS = 1500;
 window.toggleTheme = function(e) {
   const next = getTheme() === 'dark' ? 'light' : 'dark';
   const finish = () => { if (currentUser) saveSettings(); };
@@ -594,7 +594,7 @@ window.toggleTheme = function(e) {
     veil.style.clipPath = `circle(0px at ${x}px ${y}px)`;
     document.body.appendChild(veil);
     const grow = veil.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
-      { duration: THEME_SWITCH_MS, easing: 'ease-in', fill: 'forwards' });
+      { duration: THEME_SWITCH_MS * .55, easing: 'ease-in', fill: 'forwards' });
     grow.onfinish = () => {
       applyTheme(next);
       veil.animate({ opacity: [1, 0] }, { duration: 450, fill: 'forwards' }).onfinish = () => { veil.remove(); done(); };
