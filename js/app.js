@@ -546,6 +546,8 @@ function applyTheme(t) {
   renderCharts();
 }
 window.getTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
+// ⚙️ KECEPATAN TRANSISI TEMA (milidetik). Ubah angka ini saja: 1500 = 1,5 detik, 2500 = 2,5 detik, 800 = 0,8 detik.
+const THEME_SWITCH_MS = 1500;
 window.toggleTheme = function(e) {
   const next = getTheme() === 'dark' ? 'light' : 'dark';
   const finish = () => { if (currentUser) saveSettings(); };
@@ -560,6 +562,7 @@ window.toggleTheme = function(e) {
   const maxR = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   const glow = next === 'dark' ? '139,168,252' : '255,196,64';
   root.classList.add('theme-switching');
+  root.style.setProperty('--theme-ms', THEME_SWITCH_MS + 'ms');
 
   // Cincin cahaya yang melebar dari tombol (ikut menjalar bersama perubahan tema)
   const ring = document.createElement('div');
@@ -568,7 +571,7 @@ window.toggleTheme = function(e) {
   document.body.appendChild(ring);
   const ringAnim = ring.animate(
     [{ width:'0px', height:'0px', opacity:.9 }, { width:maxR*2+'px', height:maxR*2+'px', opacity:0 }],
-    { duration: 500, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
+    { duration: THEME_SWITCH_MS, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
   ringAnim.onfinish = () => ring.remove();
 
   const knob = btn && btn.querySelector('.theme-toggle-knob');
@@ -580,7 +583,7 @@ window.toggleTheme = function(e) {
     vt.ready.then(() => {
       root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
-        { duration: 500, easing: 'cubic-bezier(.45,.05,.25,1)', pseudoElement: '::view-transition-new(root)' });
+        { duration: THEME_SWITCH_MS, easing: 'cubic-bezier(.45,.05,.25,1)', pseudoElement: '::view-transition-new(root)' });
     }).catch(() => {});
     vt.finished.then(done, done);
   } else {
@@ -591,7 +594,7 @@ window.toggleTheme = function(e) {
     veil.style.clipPath = `circle(0px at ${x}px ${y}px)`;
     document.body.appendChild(veil);
     const grow = veil.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
-      { duration: 800, easing: 'ease-in', fill: 'forwards' });
+      { duration: THEME_SWITCH_MS, easing: 'ease-in', fill: 'forwards' });
     grow.onfinish = () => {
       applyTheme(next);
       veil.animate({ opacity: [1, 0] }, { duration: 450, fill: 'forwards' }).onfinish = () => { veil.remove(); done(); };
