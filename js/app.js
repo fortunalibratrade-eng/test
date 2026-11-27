@@ -547,7 +547,7 @@ function applyTheme(t) {
 }
 window.getTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
 // ⚙️ KECEPATAN TRANSISI TEMA (milidetik). Ubah angka ini saja: 1500 = 1,5 detik, 2500 = 2,5 detik, 800 = 0,8 detik.
-const THEME_SWITCH_MS = 1500;
+const THEME_SWITCH_MS = 1100;
 window.toggleTheme = function(e) {
   const next = getTheme() === 'dark' ? 'light' : 'dark';
   const finish = () => { if (currentUser) saveSettings(); };
