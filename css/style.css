@@ -1042,3 +1042,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
   box-shadow:0 0 38px 10px rgba(var(--rc),.45), inset 0 0 38px 8px rgba(var(--rc),.28);
 }
 .theme-veil{ position:fixed; inset:0; z-index:99998; pointer-events:none; }
+
+/* knob meluncur mulus 1,5 dtk, sinkron dgn cahaya yang menjalar */
+::view-transition-group(theme-knob){ animation-duration:1.5s; animation-timing-function:cubic-bezier(.65,0,.35,1); z-index:5 }
+::view-transition-old(theme-knob), ::view-transition-new(theme-knob){ animation-duration:1.5s; animation-timing-function:cubic-bezier(.65,0,.35,1); mix-blend-mode:normal; height:100% }

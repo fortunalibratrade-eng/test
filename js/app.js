@@ -568,17 +568,19 @@ window.toggleTheme = function(e) {
   document.body.appendChild(ring);
   const ringAnim = ring.animate(
     [{ width:'0px', height:'0px', opacity:.9 }, { width:maxR*2+'px', height:maxR*2+'px', opacity:0 }],
-    { duration: 900, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
+    { duration: 1500, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
   ringAnim.onfinish = () => ring.remove();
 
-  const done = () => { root.classList.remove('theme-switching'); finish(); };
+  const knob = btn && btn.querySelector('.theme-toggle-knob');
+  const done = () => { root.classList.remove('theme-switching'); if (knob) knob.style.viewTransitionName = ''; finish(); };
 
   if (document.startViewTransition) {
+    if (knob) knob.style.viewTransitionName = 'theme-knob';   // knob jadi layer sendiri → benar-benar meluncur kiri↔kanan
     const vt = document.startViewTransition(() => { applyTheme(next); });
     vt.ready.then(() => {
       root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
-        { duration: 900, easing: 'cubic-bezier(.22,.61,.36,1)', pseudoElement: '::view-transition-new(root)' });
+        { duration: 1500, easing: 'cubic-bezier(.45,.05,.25,1)', pseudoElement: '::view-transition-new(root)' });
     }).catch(() => {});
     vt.finished.then(done, done);
   } else {
@@ -589,7 +591,7 @@ window.toggleTheme = function(e) {
     veil.style.clipPath = `circle(0px at ${x}px ${y}px)`;
     document.body.appendChild(veil);
     const grow = veil.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
-      { duration: 550, easing: 'ease-in', fill: 'forwards' });
+      { duration: 800, easing: 'ease-in', fill: 'forwards' });
     grow.onfinish = () => {
       applyTheme(next);
       veil.animate({ opacity: [1, 0] }, { duration: 450, fill: 'forwards' }).onfinish = () => { veil.remove(); done(); };
