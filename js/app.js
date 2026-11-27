@@ -546,10 +546,55 @@ function applyTheme(t) {
   renderCharts();
 }
 window.getTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
-window.toggleTheme = function() {
+window.toggleTheme = function(e) {
   const next = getTheme() === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  if (currentUser) saveSettings();
+  const finish = () => { if (currentUser) saveSettings(); };
+  const root = document.documentElement;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || root.classList.contains('theme-switching')) { applyTheme(next); finish(); return; }
+
+  // Titik awal = tombol yang diklik (fallback: pojok kanan atas)
+  const btn = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : null;
+  const br = btn ? btn.getBoundingClientRect() : null;
+  const x = br ? br.left + br.width/2 : innerWidth - 60, y = br ? br.top + br.height/2 : 40;
+  const maxR = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const glow = next === 'dark' ? '139,168,252' : '255,196,64';
+  root.classList.add('theme-switching');
+
+  // Cincin cahaya yang melebar dari tombol (ikut menjalar bersama perubahan tema)
+  const ring = document.createElement('div');
+  ring.className = 'theme-ring';
+  ring.style.cssText = `left:${x}px;top:${y}px;--rc:${glow}`;
+  document.body.appendChild(ring);
+  const ringAnim = ring.animate(
+    [{ width:'0px', height:'0px', opacity:.9 }, { width:maxR*2+'px', height:maxR*2+'px', opacity:0 }],
+    { duration: 900, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
+  ringAnim.onfinish = () => ring.remove();
+
+  const done = () => { root.classList.remove('theme-switching'); finish(); };
+
+  if (document.startViewTransition) {
+    const vt = document.startViewTransition(() => { applyTheme(next); });
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
+        { duration: 900, easing: 'cubic-bezier(.22,.61,.36,1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+    vt.finished.then(done, done);
+  } else {
+    // Fallback browser lama: lingkaran warna tema baru melebar menutup layar, tema diganti, lalu memudar
+    const veil = document.createElement('div');
+    veil.className = 'theme-veil';
+    veil.style.background = next === 'dark' ? '#1C1F2E' : '#DFE3EB';
+    veil.style.clipPath = `circle(0px at ${x}px ${y}px)`;
+    document.body.appendChild(veil);
+    const grow = veil.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: 'ease-in', fill: 'forwards' });
+    grow.onfinish = () => {
+      applyTheme(next);
+      veil.animate({ opacity: [1, 0] }, { duration: 450, fill: 'forwards' }).onfinish = () => { veil.remove(); done(); };
+    };
+  }
 };
 ['auth-theme-toggle','dash-theme-toggle'].forEach(id => {
   const btn = document.getElementById(id);
@@ -631,24 +676,33 @@ document.addEventListener('click', e => {
    3D CARD TILT
 ───────────────────────────────────────── */
 let _cardTiltInit = false;
+// Efek 3D halus & aman: hanya kartu KECIL yang miring (maks 3°), kartu lebar/tabel hanya "terangkat"
+// dgn bayangan berlapis + kilau lembut mengikuti kursor. Tidak ada rotasi di area yang dipakai baca/klik data.
 function initCardTilt() {
   if (_cardTiltInit) return;
   if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   _cardTiltInit = true;
-  document.addEventListener('mousemove', e => {
-    const card = e.target.closest && e.target.closest('.card, .ai-card');
-    if (!card) return;
+  let cur = null, raf = 0, ev = null;
+  const reset = c => { if (!c) return; c.style.transform = ''; c.style.removeProperty('--gx'); c.style.removeProperty('--gy'); c.classList.remove('is-lit'); };
+  const apply = () => {
+    raf = 0; if (!ev) return;
+    const card = ev.target.closest && ev.target.closest('.card, .ai-card');
+    if (cur && cur !== card) reset(cur);
+    cur = card; if (!card) return;
     const r = card.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    card.style.transform = `perspective(800px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateZ(2px)`;
-  });
-  document.addEventListener('mouseout', e => {
-    const card = e.target.closest && e.target.closest('.card, .ai-card');
-    if (!card) return;
-    const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.card, .ai-card');
-    if (to !== card) card.style.transform = '';
-  });
+    const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
+    card.style.setProperty('--gx', (px*100).toFixed(1)+'%');
+    card.style.setProperty('--gy', (py*100).toFixed(1)+'%');
+    card.classList.add('is-lit');
+    const small = r.width <= 460 && r.height <= 340 && !card.querySelector('table, input, select, textarea');
+    card.style.transform = small
+      ? `perspective(1100px) rotateX(${((.5-py)*5).toFixed(2)}deg) rotateY(${((px-.5)*5).toFixed(2)}deg) translateY(-2px)`
+      : 'translateY(-2px)';
+  };
+  document.addEventListener('mousemove', e => { ev = e; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+  document.addEventListener('mouseleave', () => { reset(cur); cur = null; });
+  window.addEventListener('scroll', () => { if (cur) { reset(cur); cur = null; } }, { passive: true, capture: true });
 }
 
 /* ─────────────────────────────────────────
@@ -3973,7 +4027,7 @@ function rSet(el) {
       <h4 style="font-size:15px;margin-bottom:16px">Tampilan</h4>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)">
         <div><div style="font-weight:600;font-size:13.5px">Mode Gelap / Terang</div><div style="font-size:11.5px;color:var(--txm)">Beralih antara tema Neumorphism gelap dan terang</div></div>
-        <button class="theme-toggle" onclick="toggleTheme()" style="flex-shrink:0">
+        <button class="theme-toggle" onclick="toggleTheme(event)" style="flex-shrink:0">
           <div class="theme-toggle-track"></div>
           <div class="theme-toggle-knob"><i class="fa-solid ${getTheme()==='dark'?'fa-moon':'fa-sun'}"></i></div>
         </button>
