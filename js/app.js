@@ -568,7 +568,7 @@ window.toggleTheme = function(e) {
   document.body.appendChild(ring);
   const ringAnim = ring.animate(
     [{ width:'0px', height:'0px', opacity:.9 }, { width:maxR*2+'px', height:maxR*2+'px', opacity:0 }],
-    { duration: 1500, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
+    { duration: 500, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
   ringAnim.onfinish = () => ring.remove();
 
   const knob = btn && btn.querySelector('.theme-toggle-knob');
